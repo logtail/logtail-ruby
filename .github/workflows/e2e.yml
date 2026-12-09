@@ -5,11 +5,12 @@ name: E2E
 # token and ingesting host, reads the stored rows back through the testing team's SQL API connection, checks them
 # exactly against e2e/expected.json (nothing missing, extra or duplicated, and the line the example filters out not
 # stored), and deletes the source again, together with sources of earlier runs left behind for more than 3 hours.
-# e2e/plan.rb plans three legs:
+# e2e/plan.rb plans four legs:
 #   floor   the oldest Ruby, msgpack and logger logtail.gemspec declares (required_ruby_version and the oldest
 #           releases its requirements accept)
 #   latest  the newest stable Ruby with the newest msgpack and logger releases
 #   canary  ruby-head with the newest msgpack and logger releases
+#   windows the latest leg's versions on windows-latest, where TLS verification uses the Windows certificate store
 # The floor leg runs on the oldest Ubuntu image GitHub offers, latest and canary on ubuntu-latest, so a new runner image
 # is covered as well.
 # Every job installs exactly the planned versions and checks, before it creates a source, that the Ruby running, the
@@ -37,7 +38,7 @@ on:
       leg:
         description: 'Leg to run'
         type: choice
-        options: [all, floor, latest, canary]
+        options: [all, floor, latest, canary, windows]
         default: all
       source:
         description: 'checkout: the gem built from this checkout, as the Release workflow builds it. rubygems: its newest release on rubygems.org, what a customer installs'

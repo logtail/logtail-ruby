@@ -1,11 +1,12 @@
 # Prints the job matrix of the E2E workflow (.github/workflows/e2e.yml) as JSON.
 #
-#   ruby e2e/plan.rb [--leg all|floor|latest|canary] [--ruby <version>] [--msgpack <exact>] [--logger <exact>] [--source checkout|rubygems]
+#   ruby e2e/plan.rb [--leg all|floor|latest|canary|windows] [--ruby <version>] [--msgpack <exact>] [--logger <exact>] [--source checkout|rubygems]
 #
 # floor   the oldest versions logtail.gemspec declares: the Ruby of required_ruby_version, and the oldest releases of
 #         msgpack and logger on rubygems.org that its requirements accept
 # latest  the newest stable Ruby that ruby/setup-ruby can install, with the newest msgpack and logger releases
 # canary  ruby-head with the newest msgpack and logger releases. A pre-release newer than those is only reported.
+# windows the latest leg's versions on windows-latest, where the client meets the Windows certificate store
 #
 # --ruby, --msgpack and --logger replace the planned version of every leg with one exact version, which is how a run
 # bisects a failure to one release. --source is copied into every entry: checkout installs the gem built from this
@@ -21,10 +22,12 @@ module Plan
   ROOT = File.expand_path("..", __dir__)
   SETUP_RUBY_VERSIONS_URL = "https://raw.githubusercontent.com/ruby/setup-ruby/v1/ruby-builder-versions.json".freeze
   RUBYGEMS_VERSIONS_URL = "https://rubygems.org/api/v1/versions/%s.json".freeze
-  LEGS = %w[floor latest canary].freeze
+  LEGS = %w[floor latest canary windows].freeze
   DEPENDENCIES = %w[msgpack logger].freeze
   # Job names become artifact names (e2e-summary-<job name>), which must not contain any of these.
   NOT_IN_NAMES = ':"<>|*?/\\'.chars.freeze
+  # The floor runs on the oldest Ubuntu image GitHub offers, latest and canary follow ubuntu-latest.
+  RUNNERS = { "floor" => "ubuntu-24.04", "latest" => "ubuntu-latest", "canary" => "ubuntu-latest", "windows" => "windows-latest" }.freeze
 
   module_function
 
@@ -88,8 +91,7 @@ module Plan
       logger: logger,
       source: source,
       client: client,
-      # The floor runs on the oldest Ubuntu image GitHub offers, the other legs follow ubuntu-latest.
-      runner: leg == "floor" ? "ubuntu-24.04" : "ubuntu-latest",
+      runner: RUNNERS.fetch(leg),
     }
   end
 
@@ -121,7 +123,7 @@ module Plan
       msgpack = dependency_floor(spec, "msgpack", gem_versions("msgpack")) if msgpack.empty?
       logger = dependency_floor(spec, "logger", gem_versions("logger")) if logger.empty?
     else
-      ruby = (leg == "latest" ? newest_stable_ruby(fetch_json(SETUP_RUBY_VERSIONS_URL)) : "head") if ruby.empty?
+      ruby = (leg == "canary" ? "head" : newest_stable_ruby(fetch_json(SETUP_RUBY_VERSIONS_URL))) if ruby.empty?
       msgpack = newest_release(gem_versions("msgpack")) if msgpack.empty?
       logger = newest_release(gem_versions("logger")) if logger.empty?
     end
