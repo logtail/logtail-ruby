@@ -583,8 +583,7 @@ Logtail::Config.instance.debug_logger = ::Logger.new(STDOUT)
           http.set_debug_output(Config.instance.debug_logger) if Config.instance.debug_logger
           if @ingesting_scheme == 'https'
             http.use_ssl = true
-            # Verification on Windows fails despite having a valid certificate.
-            http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+            http.verify_mode = OpenSSL::SSL::VERIFY_PEER
           end
           http.read_timeout = 30
           http.ssl_timeout = 10
