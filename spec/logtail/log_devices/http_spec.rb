@@ -19,6 +19,49 @@ describe Logtail::LogDevices::HTTP do
     end
   end
 
+  describe "TLS certificate verification" do
+    around do |example|
+      saved = ENV.delete("INGESTING_VERIFY_SSL")
+      begin
+        example.run
+      ensure
+        saved ? ENV["INGESTING_VERIFY_SSL"] = saved : ENV.delete("INGESTING_VERIFY_SSL")
+      end
+    end
+
+    def verify_mode(options = {})
+      described_class.new("MYKEY", { flush_continuously: false }.merge(options)).send(:build_http).verify_mode
+    end
+
+    it "verifies the certificate by default" do
+      expect(verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    end
+
+    it "verifies the certificate by default on Windows too" do
+      allow(Gem).to receive(:win_platform?).and_return(true)
+      expect(verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    end
+
+    it "doesn't verify the certificate with verify_ssl: false" do
+      expect(verify_mode(verify_ssl: false)).to eq(OpenSSL::SSL::VERIFY_NONE)
+    end
+
+    it "doesn't verify the certificate with INGESTING_VERIFY_SSL=false" do
+      ENV["INGESTING_VERIFY_SSL"] = "false"
+      expect(verify_mode).to eq(OpenSSL::SSL::VERIFY_NONE)
+    end
+
+    it "verifies the certificate with INGESTING_VERIFY_SSL=true" do
+      ENV["INGESTING_VERIFY_SSL"] = "true"
+      expect(verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    end
+
+    it "prefers the verify_ssl option over INGESTING_VERIFY_SSL" do
+      ENV["INGESTING_VERIFY_SSL"] = "false"
+      expect(verify_mode(verify_ssl: true)).to eq(OpenSSL::SSL::VERIFY_PEER)
+    end
+  end
+
   describe "#write" do
     let(:http) { described_class.new("MYKEY") }
     let(:msg_queue) { http.instance_variable_get(:@msg_queue) }
