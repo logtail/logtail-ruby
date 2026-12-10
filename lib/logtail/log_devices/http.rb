@@ -37,7 +37,7 @@ module Logtail
       # Instantiates a new HTTP log device that can be passed to {Logtail::Logger#initialize}.
       #
       # The class maintains a buffer which is flushed in batches to the Logtail API. 2
-      # options control when the flush happens, `:batch_byte_size` and `:flush_interval`.
+      # options control when the flush happens, `:batch_size` and `:flush_interval`.
       # If either of these are surpassed, the buffer will be flushed.
       #
       # By default, the buffer will drop log messages when the rate of log messages exceeds
@@ -54,9 +54,9 @@ module Logtail
       #   special circumstances (like test suites). Setting this to `false` disables the
       #   continuous flushing of log message. As a result, flushing must be handled externally
       #   via the #flush method.
-      # @option attributes [Symbol] :flush_interval (1) How often the client should
+      # @option attributes [Symbol] :flush_interval (2) How often the client should
       #   attempt to deliver logs to the Logtail API in fractional seconds. The HTTP client buffers
-      #   logs and this options represents how often that will happen, assuming `:batch_byte_size`
+      #   logs and this options represents how often that will happen, assuming `:batch_size`
       #   is not met.
       # @option attributes [Symbol] :requests_per_conn (2500) The number of requests to send over a
       #   single persistent connection. After this number is met, the connection will be closed
