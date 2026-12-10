@@ -67,6 +67,7 @@ class PlanTest < Minitest::Test
       Plan.entry("floor", "2.3", "1.0.0", "1.2.7.1", "checkout", "0.1.21")
     )
     assert_equal "ubuntu-latest", Plan.entry("canary", "head", "1.8.7", "1.7.0", "rubygems", "0.1.21")[:runner]
+    assert_equal "windows-latest", Plan.entry("windows", "4.0.9", "1.8.7", "1.7.0", "checkout", "0.1.21")[:runner]
   end
 
   def test_job_names_refuse_what_artifact_names_do_not_allow
