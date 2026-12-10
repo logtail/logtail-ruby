@@ -69,6 +69,9 @@ module Logtail
       #   an example.
       # @option attributes [Symbol] :ingesting_host The Better Stack Telemetry ingesting host to delivery the log lines to.
       #   The default is set via {INGESTING_HOST}.
+      # @option attributes [Symbol] :verify_ssl (true) Whether to verify the ingesting host's TLS certificate. Set it to
+      #   `false`, or the `INGESTING_VERIFY_SSL` environment variable to `false`, only when the certificate can't be
+      #   verified, e.g. behind a proxy that intercepts TLS. The option wins over the environment variable.
       #
       # @example Basic usage
       #   Logtail::Logger.new(Logtail::LogDevices::HTTP.new("<source_token>", ingesting_host: "<ingesting_host>"))
@@ -86,6 +89,7 @@ module Logtail
         @ingesting_host = options[:ingesting_host] || ENV['INGESTING_HOST'] || ENV['LOGTAIL_HOST'] || DEFAULT_INGESTING_HOST
         @ingesting_port = options[:ingesting_port] || ENV['INGESTING_PORT'] || ENV['LOGTAIL_PORT'] || DEFAULT_INGESTING_PORT
         @ingesting_scheme = options[:ingesting_scheme] || ENV['INGESTING_SCHEME'] || ENV['LOGTAIL_SCHEME'] || DEFAULT_INGESTING_SCHEME
+        @verify_ssl = verify_ssl?(options.fetch(:verify_ssl) { ENV['INGESTING_VERIFY_SSL'] })
         @batch_size = options[:batch_size] || 1_000
         @flush_continuously = options[:flush_continuously] != false
         @flush_interval = options[:flush_interval] || 2 # 2 seconds
@@ -578,13 +582,16 @@ Logtail::Config.instance.debug_logger = ::Logger.new(STDOUT)
         end
 
         # Builds an `Net::HTTP` object to deliver requests over.
+        def verify_ssl?(value)
+          !%w[false 0 no off].include?(value.to_s.strip.downcase)
+        end
+
         def build_http
           http = Net::HTTP.new(@ingesting_host, @ingesting_port)
           http.set_debug_output(Config.instance.debug_logger) if Config.instance.debug_logger
           if @ingesting_scheme == 'https'
             http.use_ssl = true
-            # Verification on Windows fails despite having a valid certificate.
-            http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+            http.verify_mode = @verify_ssl ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
           end
           http.read_timeout = 30
           http.ssl_timeout = 10
