@@ -60,6 +60,22 @@ class PlanTest < Minitest::Test
     assert_equal "4.0.9", Plan.newest_stable_ruby(builder_versions)
   end
 
+  # setup-ruby keeps the RubyInstaller builds in their own list. A build follows a Ruby release by about a day.
+  def test_the_windows_leg_plans_the_newest_ruby_with_a_windows_build
+    answers = {
+      "https://raw.githubusercontent.com/ruby/setup-ruby/v1/ruby-builder-versions.json" => { "ruby" => ["4.0.10", "4.1.0-preview2", "4.1.0", "head"] },
+      "https://raw.githubusercontent.com/ruby/setup-ruby/v1/windows-versions.json" => { "4.0.9" => {}, "4.0.10" => {}, "head" => {}, "mingw" => {}, "ucrt" => {} },
+      "https://rubygems.org/api/v1/versions/msgpack.json" => MSGPACK,
+      "https://rubygems.org/api/v1/versions/logger.json" => LOGGER,
+    }
+    fetch_json = Plan.method(:fetch_json)
+    Plan.define_singleton_method(:fetch_json) { |url| answers.fetch(url) }
+    assert_equal "4.1.0", Plan.plan("latest", spec, "checkout", "0.1.21")[:ruby]
+    assert_equal "4.0.10", Plan.plan("windows", spec, "checkout", "0.1.21")[:ruby]
+  ensure
+    Plan.define_singleton_method(:fetch_json, fetch_json)
+  end
+
   def test_entry
     assert_equal(
       { leg: "floor", name: "floor (Ruby 2.3, msgpack 1.0.0, logger 1.2.7.1)", ruby: "2.3", msgpack: "1.0.0",
