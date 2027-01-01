@@ -6,7 +6,8 @@
 #         msgpack and logger on rubygems.org that its requirements accept
 # latest  the newest stable Ruby that ruby/setup-ruby can install, with the newest msgpack and logger releases
 # canary  ruby-head with the newest msgpack and logger releases. A pre-release newer than those is only reported.
-# windows the latest leg's versions on windows-latest, as a customer on Windows runs it (RubyInstaller and its CA bundle)
+# windows the newest stable Ruby that ruby/setup-ruby can install on Windows, with the latest leg's msgpack and logger, on
+#         windows-latest, as a customer on Windows runs it (RubyInstaller and its CA bundle)
 #
 # --ruby, --msgpack and --logger replace the planned version of every leg with one exact version, which is how a run
 # bisects a failure to one release. --source is copied into every entry: checkout installs the gem built from this
@@ -21,6 +22,7 @@ require "rubygems"
 module Plan
   ROOT = File.expand_path("..", __dir__)
   SETUP_RUBY_VERSIONS_URL = "https://raw.githubusercontent.com/ruby/setup-ruby/v1/ruby-builder-versions.json".freeze
+  SETUP_RUBY_WINDOWS_VERSIONS_URL = "https://raw.githubusercontent.com/ruby/setup-ruby/v1/windows-versions.json".freeze
   RUBYGEMS_VERSIONS_URL = "https://rubygems.org/api/v1/versions/%s.json".freeze
   LEGS = %w[floor latest canary windows].freeze
   DEPENDENCIES = %w[msgpack logger].freeze
@@ -74,6 +76,12 @@ module Plan
     builder_versions.fetch("ruby").grep(/\A\d+\.\d+\.\d+\z/).max_by { |version| Gem::Version.new(version) }
   end
 
+  # The newest X.Y.Z in setup-ruby's list of RubyInstaller builds, which also holds head, mingw and ucrt. A build follows
+  # a Ruby release by about a day, and some releases have none (4.0.8).
+  def newest_stable_windows_ruby(windows_versions)
+    windows_versions.keys.grep(/\A\d+\.\d+\.\d+\z/).max_by { |version| Gem::Version.new(version) }
+  end
+
   def job_name(leg, ruby, msgpack, logger)
     name = "#{leg} (Ruby #{ruby}, msgpack #{msgpack}, logger #{logger})"
     unless (name.chars & NOT_IN_NAMES).empty?
@@ -123,7 +131,13 @@ module Plan
       msgpack = dependency_floor(spec, "msgpack", gem_versions("msgpack")) if msgpack.empty?
       logger = dependency_floor(spec, "logger", gem_versions("logger")) if logger.empty?
     else
-      ruby = (leg == "canary" ? "head" : newest_stable_ruby(fetch_json(SETUP_RUBY_VERSIONS_URL))) if ruby.empty?
+      if ruby.empty?
+        ruby = case leg
+               when "canary" then "head"
+               when "windows" then newest_stable_windows_ruby(fetch_json(SETUP_RUBY_WINDOWS_VERSIONS_URL))
+               else newest_stable_ruby(fetch_json(SETUP_RUBY_VERSIONS_URL))
+               end
+      end
       msgpack = newest_release(gem_versions("msgpack")) if msgpack.empty?
       logger = newest_release(gem_versions("logger")) if logger.empty?
     end

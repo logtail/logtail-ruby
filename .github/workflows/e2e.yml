@@ -10,7 +10,8 @@ name: E2E
 #           releases its requirements accept)
 #   latest  the newest stable Ruby with the newest msgpack and logger releases
 #   canary  ruby-head with the newest msgpack and logger releases
-#   windows the latest leg's versions on windows-latest, as a customer on Windows runs it (RubyInstaller and its CA bundle)
+#   windows the newest stable Ruby that ruby/setup-ruby can install on Windows, with the latest leg's msgpack and logger,
+#           on windows-latest, as a customer on Windows runs it (RubyInstaller and its CA bundle)
 # The floor leg runs on the oldest Ubuntu image GitHub offers, latest and canary on ubuntu-latest, so a new runner image
 # is covered as well.
 # Every job installs exactly the planned versions and checks, before it creates a source, that the Ruby running, the
